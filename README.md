@@ -2,6 +2,10 @@
 
 A full-stack doctor queue and appointment management system for clinics. Patients can book appointments and track live queue status, doctors can manage appointments and token flow, and admins can manage users, doctors, and analytics.
 
+## Demo
+
+[Watch the demo video](assets/smart-doctor-queue-demo.mp4)
+
 ## Features
 
 - Patient registration and login
