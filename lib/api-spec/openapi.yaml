@@ -1,0 +1,1193 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Smart Doctor Queue & Appointment Management System API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: doctors
+    description: Doctor management
+  - name: appointments
+    description: Appointment management
+  - name: queue
+    description: Live queue management
+  - name: notifications
+    description: Notification management
+  - name: admin
+    description: Admin operations
+  - name: profile
+    description: User profile management
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # Doctors
+  /doctors:
+    get:
+      operationId: getDoctors
+      tags: [doctors]
+      summary: List doctors with optional filters
+      parameters:
+        - name: specialization
+          in: query
+          schema:
+            type: string
+        - name: available
+          in: query
+          schema:
+            type: boolean
+        - name: minRating
+          in: query
+          schema:
+            type: number
+        - name: search
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of doctors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DoctorProfile"
+    post:
+      operationId: createDoctor
+      tags: [doctors]
+      summary: Create a doctor profile (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorInput"
+      responses:
+        "201":
+          description: Created doctor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorProfile"
+
+  /doctors/{doctorId}:
+    get:
+      operationId: getDoctor
+      tags: [doctors]
+      summary: Get doctor by ID
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Doctor profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorProfile"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateDoctor
+      tags: [doctors]
+      summary: Update doctor profile
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DoctorUpdate"
+      responses:
+        "200":
+          description: Updated doctor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorProfile"
+    delete:
+      operationId: deleteDoctor
+      tags: [doctors]
+      summary: Delete doctor (admin)
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /doctors/{doctorId}/availability:
+    get:
+      operationId: getDoctorAvailability
+      tags: [doctors]
+      summary: Get doctor availability schedule
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Availability schedule
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Availability"
+    put:
+      operationId: setDoctorAvailability
+      tags: [doctors]
+      summary: Set doctor availability schedule
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AvailabilityInput"
+      responses:
+        "200":
+          description: Updated availability
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Availability"
+
+  /doctors/{doctorId}/time-slots/{date}:
+    get:
+      operationId: getDoctorTimeSlots
+      tags: [doctors]
+      summary: Get available time slots for a doctor on a specific date
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: date
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Available time slots
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string
+
+  # Appointments
+  /appointments:
+    get:
+      operationId: getAppointments
+      tags: [appointments]
+      summary: List appointments (filtered by role)
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: doctorId
+          in: query
+          schema:
+            type: integer
+        - name: upcoming
+          in: query
+          description: If true, only return appointments with date >= today
+          schema:
+            type: boolean
+      responses:
+        "200":
+          description: List of appointments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+    post:
+      operationId: createAppointment
+      tags: [appointments]
+      summary: Book an appointment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentInput"
+      responses:
+        "201":
+          description: Appointment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+        "409":
+          description: Slot already booked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /appointments/{appointmentId}/respond:
+    post:
+      operationId: respondToAppointment
+      tags: [appointments]
+      summary: Doctor confirms or rejects a pending appointment
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentRespondInput"
+      responses:
+        "200":
+          description: Updated appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+        "403":
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /appointments/{appointmentId}:
+    get:
+      operationId: getAppointment
+      tags: [appointments]
+      summary: Get appointment by ID
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Appointment details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+    patch:
+      operationId: updateAppointmentStatus
+      tags: [appointments]
+      summary: Update appointment status
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppointmentStatusUpdate"
+      responses:
+        "200":
+          description: Updated appointment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+    delete:
+      operationId: cancelAppointment
+      tags: [appointments]
+      summary: Cancel appointment
+      parameters:
+        - name: appointmentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # Queue
+  /queue/{doctorId}:
+    get:
+      operationId: getDoctorQueue
+      tags: [queue]
+      summary: Get live queue for a doctor
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Queue status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueStatus"
+    patch:
+      operationId: updateQueue
+      tags: [queue]
+      summary: Update queue state (doctor advances token or sets delay)
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QueueUpdate"
+      responses:
+        "200":
+          description: Updated queue
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueStatus"
+
+  /queue/{doctorId}/my-position:
+    get:
+      operationId: getMyQueuePosition
+      tags: [queue]
+      summary: Get current patient's queue position and estimated wait time
+      parameters:
+        - name: doctorId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Queue position
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueuePosition"
+
+  # Notifications
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: Get notifications for current user
+      responses:
+        "200":
+          description: Notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark a notification as read
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+
+  /notifications/mark-all-read:
+    post:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      summary: Mark all notifications as read
+      responses:
+        "200":
+          description: Done
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # Profile
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get current user's profile
+      responses:
+        "200":
+          description: Profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update current user's profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  # Admin analytics
+  /admin/analytics:
+    get:
+      operationId: getAnalytics
+      tags: [admin]
+      summary: Get analytics data for admin
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+        - name: endDate
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Analytics summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Analytics"
+
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      summary: List all users (admin)
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+
+  /admin/doctors:
+    post:
+      operationId: adminCreateDoctor
+      tags: [admin]
+      summary: Create a new doctor account (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDoctorInput"
+      responses:
+        "201":
+          description: Doctor created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoctorProfile"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/appointments:
+    get:
+      operationId: getAdminAppointments
+      tags: [admin]
+      summary: Get all appointments with details (admin)
+      parameters:
+        - name: date
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: All appointments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [patient, doctor, admin]
+        phone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - role
+        - createdAt
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [patient, doctor, admin]
+        phone:
+          type: ["string", "null"]
+        medicalHistory:
+          type: ["string", "null"]
+        doctorProfile:
+          $ref: "#/components/schemas/DoctorProfile"
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - email
+        - role
+        - createdAt
+
+    RegisterInput:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+        role:
+          type: string
+          enum: [patient, doctor, admin]
+        phone:
+          type: string
+      required:
+        - name
+        - email
+        - password
+        - role
+
+    LoginInput:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+      required:
+        - email
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        message:
+          type: string
+      required:
+        - user
+        - message
+
+    DoctorProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        specialization:
+          type: string
+        bio:
+          type: ["string", "null"]
+        photoUrl:
+          type: ["string", "null"]
+        avgConsultationTime:
+          type: integer
+        rating:
+          type: number
+        reviewCount:
+          type: integer
+        isAvailableToday:
+          type: boolean
+        currentQueueLength:
+          type: integer
+        delayMinutes:
+          type: integer
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - name
+        - email
+        - specialization
+        - avgConsultationTime
+        - rating
+        - reviewCount
+        - isAvailableToday
+        - currentQueueLength
+        - delayMinutes
+        - createdAt
+
+    DoctorInput:
+      type: object
+      properties:
+        userId:
+          type: integer
+        specialization:
+          type: string
+        bio:
+          type: string
+        photoUrl:
+          type: string
+        avgConsultationTime:
+          type: integer
+      required:
+        - userId
+        - specialization
+        - avgConsultationTime
+
+    DoctorUpdate:
+      type: object
+      properties:
+        specialization:
+          type: string
+        bio:
+          type: string
+        photoUrl:
+          type: string
+        avgConsultationTime:
+          type: integer
+
+    Availability:
+      type: object
+      properties:
+        id:
+          type: integer
+        doctorId:
+          type: integer
+        dayOfWeek:
+          type: integer
+          description: "0=Sunday, 1=Monday, ..., 6=Saturday"
+        startTime:
+          type: string
+        endTime:
+          type: string
+      required:
+        - id
+        - doctorId
+        - dayOfWeek
+        - startTime
+        - endTime
+
+    AvailabilityInput:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            type: object
+            properties:
+              dayOfWeek:
+                type: integer
+              startTime:
+                type: string
+              endTime:
+                type: string
+            required:
+              - dayOfWeek
+              - startTime
+              - endTime
+      required:
+        - slots
+
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        doctorId:
+          type: integer
+        patientName:
+          type: string
+        doctorName:
+          type: string
+        specialization:
+          type: string
+        date:
+          type: string
+        timeSlot:
+          type: string
+        status:
+          type: string
+          enum: [pending, confirmed, in_progress, done, cancelled, no_show, delayed, rejected]
+        tokenNumber:
+          type: integer
+        estimatedWaitMinutes:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - patientId
+        - doctorId
+        - patientName
+        - doctorName
+        - specialization
+        - date
+        - timeSlot
+        - status
+        - tokenNumber
+        - createdAt
+
+    AppointmentInput:
+      type: object
+      properties:
+        doctorId:
+          type: integer
+        date:
+          type: string
+        timeSlot:
+          type: string
+      required:
+        - doctorId
+        - date
+        - timeSlot
+
+    AppointmentStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, confirmed, in_progress, done, cancelled, no_show, delayed, rejected]
+      required:
+        - status
+
+    AppointmentRespondInput:
+      type: object
+      properties:
+        action:
+          type: string
+          enum: [confirm, reject]
+        reason:
+          type: string
+      required:
+        - action
+
+    CreateDoctorInput:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        specialization:
+          type: string
+        bio:
+          type: string
+        avgConsultationTime:
+          type: integer
+        phone:
+          type: string
+        photoUrl:
+          type: string
+      required:
+        - name
+        - email
+        - password
+        - specialization
+
+    QueueStatus:
+      type: object
+      properties:
+        doctorId:
+          type: integer
+        doctorName:
+          type: string
+        specialization:
+          type: string
+        currentToken:
+          type: integer
+        totalInQueue:
+          type: integer
+        delayMinutes:
+          type: integer
+        avgConsultationTime:
+          type: integer
+        isRunningLate:
+          type: boolean
+        appointments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Appointment"
+        updatedAt:
+          type: string
+      required:
+        - doctorId
+        - doctorName
+        - specialization
+        - currentToken
+        - totalInQueue
+        - delayMinutes
+        - avgConsultationTime
+        - isRunningLate
+        - appointments
+        - updatedAt
+
+    QueueUpdate:
+      type: object
+      properties:
+        currentToken:
+          type: integer
+        delayMinutes:
+          type: integer
+
+    QueuePosition:
+      type: object
+      properties:
+        tokenNumber:
+          type: integer
+        currentToken:
+          type: integer
+        positionAhead:
+          type: integer
+        estimatedWaitMinutes:
+          type: integer
+        delayMinutes:
+          type: integer
+        isRunningLate:
+          type: boolean
+        status:
+          type: string
+      required:
+        - tokenNumber
+        - currentToken
+        - positionAhead
+        - estimatedWaitMinutes
+        - delayMinutes
+        - isRunningLate
+        - status
+
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        message:
+          type: string
+        type:
+          type: string
+          enum: [appointment_booked, appointment_reminder, queue_update, appointment_cancelled, general]
+        isRead:
+          type: boolean
+        createdAt:
+          type: string
+      required:
+        - id
+        - userId
+        - message
+        - type
+        - isRead
+        - createdAt
+
+    ProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        phone:
+          type: string
+        medicalHistory:
+          type: string
+        specialization:
+          type: string
+        bio:
+          type: string
+        photoUrl:
+          type: string
+        avgConsultationTime:
+          type: integer
+
+    Analytics:
+      type: object
+      properties:
+        totalAppointments:
+          type: integer
+        totalDoctors:
+          type: integer
+        totalPatients:
+          type: integer
+        appointmentsByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+        bookingsPerDay:
+          type: array
+          items:
+            type: object
+            properties:
+              date:
+                type: string
+              count:
+                type: integer
+            required:
+              - date
+              - count
+        noShowRate:
+          type: number
+        avgWaitTime:
+          type: number
+        topSpecializations:
+          type: array
+          items:
+            type: object
+            properties:
+              specialization:
+                type: string
+              count:
+                type: integer
+            required:
+              - specialization
+              - count
+      required:
+        - totalAppointments
+        - totalDoctors
+        - totalPatients
+        - appointmentsByStatus
+        - bookingsPerDay
+        - noShowRate
+        - avgWaitTime
+        - topSpecializations
