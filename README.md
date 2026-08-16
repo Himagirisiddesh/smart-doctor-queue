@@ -20,7 +20,7 @@ Patients book appointments and track live queue status. Doctors manage their que
 
 ## 🎬 Demo
 
-📺 **[Watch the demo video](#)** *(replace `#` with your video link)*
+📺 **[Watch the demo video](#)** 
 
 ## 📖 Overview
 
